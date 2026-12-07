@@ -7,3 +7,4 @@ settings*.xml
 *.suo
 *.pdb
 *.log
+target/
