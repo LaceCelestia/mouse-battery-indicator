@@ -67,10 +67,8 @@ pub struct XenicsRoute {
 }
 
 pub fn create_routes(source: &[XenicsEndpoint]) -> Vec<XenicsRoute> {
-    let endpoints: Vec<&XenicsEndpoint> = source
-        .iter()
-        .filter(|e| !e.path.trim().is_empty() && supported(e.vendor_id, e.product_id) && e.usage_page >= 0xFF00)
-        .collect();
+    let endpoints: Vec<&XenicsEndpoint> =
+        source.iter().filter(|e| !e.path.trim().is_empty() && supported(e.vendor_id, e.product_id) && e.usage_page >= 0xFF00).collect();
     let mut routes = Vec::new();
     let mut seen = std::collections::HashSet::new();
     for feature in endpoints.iter().filter(|e| e.feature_length == 17 && e.has_feature08) {
@@ -167,9 +165,9 @@ mod reader {
 
         pub fn scan(&self) -> BatteryScan {
             let budget = Duration::from_millis(SCAN_BUDGET_MS);
-            match FLIGHT.run(budget, move || {
-                catch(|| scan_core(budget)).unwrap_or_else(|e| BatteryScan::diagnostic(format!("Xenics: {e}")))
-            }) {
+            match FLIGHT
+                .run(budget, move || catch(|| scan_core(budget)).unwrap_or_else(|e| BatteryScan::diagnostic(format!("Xenics: {e}"))))
+            {
                 Outcome::Done(scan) => scan,
                 Outcome::Busy => BatteryScan::diagnostic("Xenics: previous HID query is still pending."),
                 Outcome::TimedOut => BatteryScan::diagnostic("Xenics: HID query timed out; retry after it finishes."),
@@ -255,7 +253,9 @@ mod reader {
             scan.readings.push(reading);
         }
         if routes.is_empty() {
-            log.push_str("No supported vendor report 08/09 route. Exact GE AIR model identification is not inferred from shared USB IDs.\r\n");
+            log.push_str(
+                "No supported vendor report 08/09 route. Exact GE AIR model identification is not inferred from shared USB IDs.\r\n",
+            );
         }
         if scan.readings.iter().any(|r| !r.connected) {
             log.push_str("Check that the mouse is awake. Firmware may require the manufacturer's initialization; no authentication or pairing command was attempted.\r\n");

@@ -246,6 +246,7 @@ fn round_half_even(value: f64) -> f64 {
 pub struct LogitechEndpoint {
     pub path: String,
     pub container_id: Option<String>,
+    #[allow(dead_code)] // Kept for diagnostics and parity with the endpoint record.
     pub product_id: u16,
     pub input_length: usize,
     pub output_length: usize,
@@ -412,7 +413,7 @@ pub fn scan_diagnostic_busy() -> BatteryScan {
 }
 
 #[cfg(windows)]
-pub use reader::{LogitechBatteryReader, LogitechHidTransport};
+pub use reader::LogitechBatteryReader;
 
 #[cfg(not(windows))]
 pub struct LogitechBatteryReader;
@@ -463,13 +464,9 @@ mod reader {
             })
         }
 
-        pub fn reap_cancelled_io() -> bool {
-            RETIRED.reap()
-        }
-
         fn transfer(&self, data: &[u8], length: usize, write: bool, timeout: Duration) -> Result<Vec<u8>, String> {
-            let mut io = PendingIo::new(&self.handle, length, if write { Some(data) } else { None })
-                .ok_or_else(|| "HID I/O (event)".to_string())?;
+            let mut io =
+                PendingIo::new(&self.handle, length, if write { Some(data) } else { None }).ok_or_else(|| "HID I/O (event)".to_string())?;
             io.begin(if write { IoKind::Write } else { IoKind::Read })?;
             match io.wait(timeout) {
                 Ok(()) => {
@@ -659,10 +656,7 @@ mod reader {
             }
             let Some(preparsed) = Preparsed::get(&metadata) else { return true };
             let Some(caps) = preparsed.caps() else { return true };
-            if caps.usage_page < 0xFF00
-                || !(20..=512).contains(&caps.input_length)
-                || !(20..=512).contains(&caps.output_length)
-            {
+            if caps.usage_page < 0xFF00 || !(20..=512).contains(&caps.input_length) || !(20..=512).contains(&caps.output_length) {
                 return true;
             }
             // Verify report 0x11 actually belongs to both directions
@@ -802,7 +796,14 @@ mod tests {
 
     impl Fixture {
         fn new() -> Self {
-            Fixture { name: "Logitech Wireless Mouse Protocol Fixture", kind: 3, offline: false, wrong_ping: false, battery_reads: 0, name_reads: 0 }
+            Fixture {
+                name: "Logitech Wireless Mouse Protocol Fixture",
+                kind: 3,
+                offline: false,
+                wrong_ping: false,
+                battery_reads: 0,
+                name_reads: 0,
+            }
         }
     }
 
@@ -825,7 +826,20 @@ mod tests {
                 (0, 1) => reply(request, &[4, 5, if self.wrong_ping { 0 } else { request[6] }]),
                 (0, 0) => {
                     let id = ((request[4] as u16) << 8) | request[5] as u16;
-                    reply(request, &[if id == 5 { 3 } else if id == 0x1004 { 9 } else { 0 }, 0, 0])
+                    reply(
+                        request,
+                        &[
+                            if id == 5 {
+                                3
+                            } else if id == 0x1004 {
+                                9
+                            } else {
+                                0
+                            },
+                            0,
+                            0,
+                        ],
+                    )
                 }
                 (3, 2) => reply(request, &[self.kind]),
                 (3, 0) => reply(request, &[self.name.len() as u8]),

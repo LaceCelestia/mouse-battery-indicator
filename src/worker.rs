@@ -5,10 +5,10 @@
 //! worker starts until it has. A result that arrives after its caller gave up is
 //! dropped: an earlier scan is never presented as a fresh reading.
 
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::sync::Arc;
+use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
 

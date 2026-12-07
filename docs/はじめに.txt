@@ -1,7 +1,7 @@
 Mouse Battery Indicator
 
 必要な環境
-Windows 10 / 11、.NET Framework 4.8
+Windows 10 / 11（64 ビット）。追加のランタイムは不要です。
 
 インストール版
 1. GitHub の Releases から MouseBatteryIndicator-v1.1.0-Setup.exe をダウンロードします。

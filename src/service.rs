@@ -3,9 +3,9 @@
 use crate::model::{eq_ignore_case, non_empty_guid, opt_eq_ignore_case, BatteryReading, BatteryScan};
 use crate::worker::{self, catch, Outcome};
 use std::fmt::Write;
+use std::sync::atomic::{AtomicBool, Ordering as AtomicOrdering};
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
-use std::sync::atomic::{AtomicBool, Ordering as AtomicOrdering};
 use std::time::{Duration, Instant};
 
 pub type ScanFn = Arc<dyn Fn() -> BatteryScan + Send + Sync>;
@@ -134,7 +134,11 @@ impl MouseBatteryService {
                     log.push_str("取得の制限時間を超えました。以前の残量は表示しません。\r\n");
                     for previous in provider.last_devices.lock().unwrap_or_else(|e| e.into_inner()).iter() {
                         if previous.device_id.as_deref().is_some_and(|id| !id.is_empty()) {
-                            readings.push(unavailable(previous.device_id.as_deref(), &previous.device_name, "取得の制限時間を超えました。"));
+                            readings.push(unavailable(
+                                previous.device_id.as_deref(),
+                                &previous.device_name,
+                                "取得の制限時間を超えました。",
+                            ));
                         }
                     }
                 }
@@ -207,15 +211,11 @@ pub fn merge(readings: Vec<BatteryReading>) -> Vec<BatteryReading> {
         .cloned()
         .collect();
     result.sort_by(|a, b| {
-        a.device_name
-            .to_lowercase()
-            .cmp(&b.device_name.to_lowercase())
-            .then_with(|| a.connection.cmp(&b.connection))
-            .then_with(|| {
-                let a = a.device_id.as_deref().unwrap_or("").to_uppercase();
-                let b = b.device_id.as_deref().unwrap_or("").to_uppercase();
-                a.cmp(&b)
-            })
+        a.device_name.to_lowercase().cmp(&b.device_name.to_lowercase()).then_with(|| a.connection.cmp(&b.connection)).then_with(|| {
+            let a = a.device_id.as_deref().unwrap_or("").to_uppercase();
+            let b = b.device_id.as_deref().unwrap_or("").to_uppercase();
+            a.cmp(&b)
+        })
     });
     result
 }
@@ -241,9 +241,8 @@ pub fn select(
             .cloned()
             .unwrap_or_else(|| unavailable(Some(preferred_id), preferred_name.unwrap_or(""), "選択したマウスが見つかりません。"));
     }
-    if let Some(previous) = readings
-        .iter()
-        .find(|r| opt_eq_ignore_case(r.device_id.as_deref(), previous_id) && r.connected && r.percentage.is_some())
+    if let Some(previous) =
+        readings.iter().find(|r| opt_eq_ignore_case(r.device_id.as_deref(), previous_id) && r.connected && r.percentage.is_some())
     {
         return previous.clone();
     }
@@ -254,10 +253,7 @@ pub fn select(
             rank(a).cmp(&rank(b))
         })
     });
-    ordered
-        .first()
-        .map(|r| (*r).clone())
-        .unwrap_or_else(|| unavailable(None, "マウス", "残量を取得できるマウスが見つかりません。"))
+    ordered.first().map(|r| (*r).clone()).unwrap_or_else(|| unavailable(None, "マウス", "残量を取得できるマウスが見つかりません。"))
 }
 
 pub fn unavailable(id: Option<&str>, name: &str, detail: &str) -> BatteryReading {

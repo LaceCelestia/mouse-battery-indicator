@@ -99,7 +99,14 @@ pub fn guid_from_bytes(b: &[u8; 16]) -> String {
         u32::from_le_bytes([b[0], b[1], b[2], b[3]]),
         u16::from_le_bytes([b[4], b[5]]),
         u16::from_le_bytes([b[6], b[7]]),
-        b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]
+        b[8],
+        b[9],
+        b[10],
+        b[11],
+        b[12],
+        b[13],
+        b[14],
+        b[15]
     )
 }
 
@@ -114,14 +121,8 @@ mod tests {
 
     #[test]
     fn guid_parsing() {
-        assert_eq!(
-            normalize_guid(Some("{8C7ED206-3F8A-4827-B3AB-AE9E1FAEFC6C}")).as_deref(),
-            Some("8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c")
-        );
-        assert_eq!(
-            normalize_guid(Some("8c7ed2063f8a4827b3abae9e1faefc6c")).as_deref(),
-            Some("8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c")
-        );
+        assert_eq!(normalize_guid(Some("{8C7ED206-3F8A-4827-B3AB-AE9E1FAEFC6C}")).as_deref(), Some("8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c"));
+        assert_eq!(normalize_guid(Some("8c7ed2063f8a4827b3abae9e1faefc6c")).as_deref(), Some("8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c"));
         assert!(normalize_guid(Some("not-a-guid")).is_none());
         assert!(non_empty_guid(Some("00000000-0000-0000-0000-000000000000")).is_none());
         let bytes = [0x06, 0xd2, 0x7e, 0x8c, 0x8a, 0x3f, 0x27, 0x48, 0xb3, 0xab, 0xae, 0x9e, 0x1f, 0xae, 0xfc, 0x6c];

@@ -4,7 +4,7 @@
 //! Windows mouse-collection access: github.com/damianyoko/viper-tray.
 //! All command construction is restricted to the two battery GET commands.
 
-use crate::model::{BatteryReading, BatteryScan};
+use crate::model::BatteryScan;
 
 pub const REPORT_LENGTH: usize = 91;
 pub const BATTERY_COMMAND: u8 = 0x80;
@@ -162,17 +162,6 @@ pub fn pid_from_path(lower_path: &str) -> Option<u16> {
     u16::from_str_radix(digits, 16).ok()
 }
 
-pub fn unavailable(detail: &str) -> BatteryReading {
-    BatteryReading {
-        connected: false,
-        device_name: "Razer マウス".into(),
-        connection: "未接続 / 取得待ち".into(),
-        provider: "Razer".into(),
-        detail: detail.into(),
-        ..Default::default()
-    }
-}
-
 #[cfg(windows)]
 pub use reader::RazerBatteryReader;
 
@@ -192,6 +181,7 @@ impl RazerBatteryReader {
 #[cfg(windows)]
 mod reader {
     use super::*;
+    use crate::model::BatteryReading;
     use crate::native::*;
     use crate::worker::{Outcome, SingleFlight};
     use chrono::Local;

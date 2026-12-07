@@ -122,7 +122,11 @@ fn has_category(node: &WindowsMouseNode, prefix: &str) -> bool {
 }
 
 fn is_usable(node: &WindowsMouseNode) -> bool {
-    node.present && node.status_known && node.status & 8 != 0 && node.status & UNUSABLE_FLAGS == 0 && node.container_connected != Some(false)
+    node.present
+        && node.status_known
+        && node.status & 8 != 0
+        && node.status & UNUSABLE_FLAGS == 0
+        && node.container_connected != Some(false)
 }
 
 fn has_disconnected_ancestor(start: &WindowsMouseNode, root: &WindowsMouseNode, by_id: &HashMap<String, &WindowsMouseNode>) -> bool {
@@ -186,12 +190,7 @@ fn same_container(left: &WindowsMouseNode, right: &WindowsMouseNode) -> bool {
 }
 
 fn first_name(names: &[&Option<String>]) -> String {
-    names
-        .iter()
-        .filter_map(|n| n.as_deref())
-        .find(|n| !n.trim().is_empty())
-        .map(String::from)
-        .unwrap_or_else(|| "Bluetooth マウス".into())
+    names.iter().filter_map(|n| n.as_deref()).find(|n| !n.trim().is_empty()).map(String::from).unwrap_or_else(|| "Bluetooth マウス".into())
 }
 
 /// DEVPROP_TYPE_BYTE only: other integers, text, arrays, empty properties and
@@ -318,7 +317,7 @@ mod reader {
             let dev = info.DevInst;
             let mut node = WindowsMouseNode {
                 id: from_wide(&id),
-                is_mouse: info.ClassGuid == MOUSE_CLASS,
+                is_mouse: same_guid(&info.ClassGuid, &MOUSE_CLASS),
                 present: true,
                 ..Default::default()
             };
@@ -331,8 +330,8 @@ mod reader {
                 node.container_id = read_container(dev);
                 node.friendly_name = read_string(dev, &FRIENDLY_NAME, 18);
                 node.bus_name = read_string(dev, &BUS_NAME, 18);
-                node.categories = read_string(dev, &CATEGORY, 0x2012)
-                    .map(|c| c.split('\0').filter(|s| !s.is_empty()).map(String::from).collect());
+                node.categories =
+                    read_string(dev, &CATEGORY, 0x2012).map(|c| c.split('\0').filter(|s| !s.is_empty()).map(String::from).collect());
                 node.container_connected = read_boolean(dev, &IS_CONNECTED);
                 let (kind, data) = read_property(dev, &BATTERY_LIFE);
                 node.percentage = parse_percentage(kind, data.as_deref());
@@ -396,11 +395,17 @@ mod reader {
         }
         let mut bytes = vec![0u8; length as usize];
         let expected = length;
-        if unsafe { CM_Get_DevNode_PropertyW(dev, key, &mut kind, bytes.as_mut_ptr(), &mut length, 0) } != CR_SUCCESS || length != expected {
+        if unsafe { CM_Get_DevNode_PropertyW(dev, key, &mut kind, bytes.as_mut_ptr(), &mut length, 0) } != CR_SUCCESS || length != expected
+        {
             return (kind, None);
         }
         (kind, Some(bytes))
     }
+}
+
+#[cfg(windows)]
+fn same_guid(a: &windows_sys::core::GUID, b: &windows_sys::core::GUID) -> bool {
+    a.data1 == b.data1 && a.data2 == b.data2 && a.data3 == b.data3 && a.data4 == b.data4
 }
 
 #[cfg(test)]
@@ -423,7 +428,8 @@ mod tests {
         // Real Windows topology: classic profile and DEV_* nodes are siblings
         // under the radio; LE GATT services are children of the peripheral node.
         let radio = node("BTH\\MS_BTHBRB\\RADIO", None, "radio");
-        let mut root = node(&format!("{}\\DEV_001122334455\\DEVICE", if low_energy { "BTHLE" } else { "BTHENUM" }), Some(&radio.id), "mouse-a");
+        let mut root =
+            node(&format!("{}\\DEV_001122334455\\DEVICE", if low_energy { "BTHLE" } else { "BTHENUM" }), Some(&radio.id), "mouse-a");
         root.friendly_name = Some("Example Bluetooth Mouse".into());
         root.categories = Some(vec!["Input.Mouse".into()]);
         let service_prefix = if low_energy { "BTHLEDEVICE" } else { "BTHENUM" };

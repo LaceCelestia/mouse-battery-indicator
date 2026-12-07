@@ -29,6 +29,9 @@ pub struct BatterySample {
     pub charging: Option<bool>,
 }
 
+/// Receives write and load failures (the app log by default).
+pub type ErrorReporter = Box<dyn Fn(&str) + Send>;
+
 pub struct BatteryHistory {
     /// Keys are compared case-insensitively; the map key is lower-case, the value keeps the original.
     series: HashMap<String, (String, Vec<BatterySample>)>,
@@ -37,7 +40,7 @@ pub struct BatteryHistory {
     reported_write_failure: bool,
     /// When the log could not be read at startup, never rewrite it: that would drop the unread lines.
     append_only: bool,
-    pub report_error: Box<dyn Fn(&str) + Send>,
+    pub report_error: ErrorReporter,
 }
 
 pub fn default_path() -> PathBuf {
@@ -111,11 +114,11 @@ impl BatteryHistory {
             last_compact: Utc::now(),
             reported_write_failure: false,
             append_only: false,
-            report_error: Box::new(|message| crate::applog::write(message)),
+            report_error: Box::new(crate::applog::write),
         }
     }
 
-    pub fn load(path: Option<PathBuf>, now: DateTime<Utc>, report_error: Option<Box<dyn Fn(&str) + Send>>) -> Self {
+    pub fn load(path: Option<PathBuf>, now: DateTime<Utc>, report_error: Option<ErrorReporter>) -> Self {
         let mut history = BatteryHistory::new(path.clone());
         if let Some(report) = report_error {
             history.report_error = report;
@@ -264,6 +267,7 @@ impl BatteryHistory {
         result
     }
 
+    #[cfg(test)]
     pub fn count(&self, key: Option<&str>) -> usize {
         key.and_then(|k| self.series.get(&k.to_lowercase())).map(|(_, s)| s.len()).unwrap_or(0)
     }
@@ -378,7 +382,7 @@ mod tests {
         dir.join("history.tsv")
     }
 
-    fn quiet() -> Option<Box<dyn Fn(&str) + Send>> {
+    fn quiet() -> Option<ErrorReporter> {
         Some(Box::new(|_| {}))
     }
 

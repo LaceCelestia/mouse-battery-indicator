@@ -61,24 +61,30 @@ try {
     }
 
     $extractedExecutable = Join-Path $extractionDirectory 'MouseBatteryIndicator.exe'
-    $extractedAssemblyName = [System.Reflection.AssemblyName]::GetAssemblyName($extractedExecutable)
-    Assert-Package ($extractedAssemblyName.Name -ceq 'MouseBatteryIndicator') 'The assembly identity must be MouseBatteryIndicator; renaming a legacy executable is not sufficient.'
-    $extractedVersion = $extractedAssemblyName.Version
+    $fileVersionInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($extractedExecutable)
+    Assert-Package ($fileVersionInfo.InternalName -ceq 'MouseBatteryIndicator') 'The executable identity must be MouseBatteryIndicator; renaming a legacy executable is not sufficient.'
     $versionMatch = [regex]::Match($packageName, '^MouseBatteryIndicator-v(\d+\.\d+\.\d+(?:\.\d+)?)-windows\.zip$')
-    Assert-Package $versionMatch.Success 'The ZIP name must identify the product, assembly version, and Windows platform.'
+    Assert-Package $versionMatch.Success 'The ZIP name must identify the product, file version, and Windows platform.'
     $versionInName = [Version]$versionMatch.Groups[1].Value
     $normalizedRevision = [Math]::Max(0, $versionInName.Revision)
-    Assert-Package ($extractedVersion.Major -eq $versionInName.Major -and $extractedVersion.Minor -eq $versionInName.Minor -and $extractedVersion.Build -eq $versionInName.Build -and $extractedVersion.Revision -eq $normalizedRevision) 'The executable assembly version must match the package file name.'
-
-    $fileVersionInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($extractedExecutable)
+    Assert-Package ($fileVersionInfo.FileMajorPart -eq $versionInName.Major -and $fileVersionInfo.FileMinorPart -eq $versionInName.Minor -and $fileVersionInfo.FileBuildPart -eq $versionInName.Build -and $fileVersionInfo.FilePrivatePart -eq $normalizedRevision) 'The executable file version must match the package file name.'
     Assert-Package ($fileVersionInfo.OriginalFilename -ceq 'MouseBatteryIndicator.exe') 'The original executable filename in Windows file properties must use the generic product name.'
     Assert-Package (-not [string]::IsNullOrWhiteSpace($fileVersionInfo.FileDescription) -and $fileVersionInfo.FileDescription -notmatch 'Viper') 'The Windows file description must exist and must not imply Viper-only support.'
     Assert-Package (-not [string]::IsNullOrWhiteSpace($fileVersionInfo.ProductName) -and $fileVersionInfo.ProductName -notmatch 'Viper') 'The Windows product name must exist and must not imply Viper-only support.'
 
-    # Inspect metadata without executing the application or locking the extracted file.
-    $metadataAssembly = [System.Reflection.Assembly]::ReflectionOnlyLoad([System.IO.File]::ReadAllBytes($extractedExecutable))
-    foreach ($providerType in @('RazerBatteryReader', 'LogitechBatteryReader', 'XenicsBatteryReader', 'WindowsBatteryReader')) {
-        Assert-Package ($null -ne $metadataAssembly.GetType("ViperBattery.$providerType", $false, $false)) "The distribution must include the $providerType provider."
+    # Inspect the binary without executing the application or locking the extracted file.
+    $executableBytes = [System.IO.File]::ReadAllBytes($extractedExecutable)
+    $peOffset = [BitConverter]::ToInt32($executableBytes, 0x3C)
+    Assert-Package ([BitConverter]::ToUInt16($executableBytes, $peOffset + 4) -eq 0x8664) 'The executable must be a native x64 Windows binary.'
+    $executableText = [System.Text.Encoding]::UTF8.GetString($executableBytes)
+    $providerMarkers = [ordered]@{
+        'Razer' = 'Local\RazerViperV3BatteryIndicator.HidQuery'
+        'Logitech' = 'Local\MouseBatteryIndicator.LogitechQuery'
+        'Xenics' = 'Local\MouseBatteryIndicator.XenicsBatteryProbe'
+        'Windows' = 'Windows: Bluetooth mouse collections='
+    }
+    foreach ($provider in $providerMarkers.Keys) {
+        Assert-Package ($executableText.Contains($providerMarkers[$provider])) "The distribution must include the $provider provider."
     }
 
     $buildExecutable = Join-Path $workDirectory 'MouseBatteryIndicator.exe'

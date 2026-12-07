@@ -11,17 +11,11 @@ fn main() {
         return;
     }
     let version = env::var("CARGO_PKG_VERSION").unwrap();
-    let mut parts: Vec<u16> = version
-        .split(['.', '-', '+'])
-        .take(3)
-        .map(|p| p.parse().unwrap_or(0))
-        .collect();
+    let mut parts: Vec<u16> = version.split(['.', '-', '+']).take(3).map(|p| p.parse().unwrap_or(0)).collect();
     parts.resize(4, 0);
     let comma = format!("{},{},{},{}", parts[0], parts[1], parts[2], parts[3]);
     let dotted = format!("{}.{}.{}.{}", parts[0], parts[1], parts[2], parts[3]);
-    let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap())
-        .join("resources")
-        .join("app.manifest");
+    let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap()).join("resources").join("app.manifest");
     let manifest = manifest.to_string_lossy().replace('\\', "\\\\");
     let rc = format!(
         r#"#pragma code_page(65001)
@@ -36,7 +30,6 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "CompanyName", "Mouse Battery Indicator"
       VALUE "FileDescription", "Mouse Battery Indicator"
       VALUE "FileVersion", "{dotted}"
       VALUE "InternalName", "MouseBatteryIndicator"
@@ -54,7 +47,5 @@ END
     );
     let out = PathBuf::from(env::var("OUT_DIR").unwrap()).join("app.rc");
     fs::write(&out, rc).unwrap();
-    embed_resource::compile(&out, embed_resource::NONE)
-        .manifest_required()
-        .unwrap();
+    embed_resource::compile(&out, embed_resource::NONE).manifest_required().unwrap();
 }

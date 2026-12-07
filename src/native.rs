@@ -13,9 +13,7 @@ use windows_sys::Win32::Devices::HumanInterfaceDevice::*;
 use windows_sys::Win32::Devices::Properties::DEVPROPTYPE;
 use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::Storage::FileSystem::*;
-use windows_sys::Win32::System::Diagnostics::Debug::{
-    FormatMessageW, FORMAT_MESSAGE_FROM_SYSTEM, FORMAT_MESSAGE_IGNORE_INSERTS,
-};
+use windows_sys::Win32::System::Diagnostics::Debug::{FormatMessageW, FORMAT_MESSAGE_FROM_SYSTEM, FORMAT_MESSAGE_IGNORE_INSERTS};
 use windows_sys::Win32::System::Threading::*;
 
 use crate::model::guid_from_bytes;
@@ -87,17 +85,7 @@ unsafe impl Sync for OwnedHandle {}
 pub fn open_device(path: &str, access: u32, overlapped: bool) -> OwnedHandle {
     let path = wide(path);
     let flags = if overlapped { FILE_FLAG_OVERLAPPED } else { 0 };
-    OwnedHandle(unsafe {
-        CreateFileW(
-            path.as_ptr(),
-            access,
-            FILE_SHARE_READ | FILE_SHARE_WRITE,
-            null(),
-            OPEN_EXISTING,
-            flags,
-            null_mut(),
-        )
-    })
+    OwnedHandle(unsafe { CreateFileW(path.as_ptr(), access, FILE_SHARE_READ | FILE_SHARE_WRITE, null(), OPEN_EXISTING, flags, null_mut()) })
 }
 
 /// A named mutex held for the lifetime of the guard. Names are kept from earlier versions.
@@ -130,10 +118,7 @@ impl Drop for NamedMutex {
     }
 }
 
-pub const CONTAINER_ID: DEVPROPKEY = DEVPROPKEY {
-    fmtid: GUID::from_u128(0x8c7ed206_3f8a_4827_b3ab_ae9e1faefc6c),
-    pid: 2,
-};
+pub const CONTAINER_ID: DEVPROPKEY = DEVPROPKEY { fmtid: GUID::from_u128(0x8c7ed206_3f8a_4827_b3ab_ae9e1faefc6c), pid: 2 };
 
 pub struct HidCaps {
     pub usage: u16,
@@ -258,11 +243,7 @@ pub enum EnumStep {
 
 /// Enumerates present HID interfaces (DIGCF_PRESENT | DIGCF_DEVICEINTERFACE), at most 512,
 /// stopping when `budget` elapses. `visit` returns false to stop early.
-pub fn for_each_hid_interface(
-    clock: Instant,
-    budget: Option<Duration>,
-    mut visit: impl FnMut(EnumStep) -> bool,
-) -> Result<(), u32> {
+pub fn for_each_hid_interface(clock: Instant, budget: Option<Duration>, mut visit: impl FnMut(EnumStep) -> bool) -> Result<(), u32> {
     let mut guid: GUID = unsafe { zeroed() };
     unsafe { HidD_GetHidGuid(&mut guid) };
     let devices = unsafe { SetupDiGetClassDevsW(&guid, null(), null_mut(), DIGCF_PRESENT | DIGCF_DEVICEINTERFACE) };
@@ -330,9 +311,7 @@ fn read_container(devices: HDEVINFO, info: &SP_DEVINFO_DATA) -> Option<String> {
     let mut buffer = [0u8; 16];
     let mut kind: DEVPROPTYPE = 0;
     let mut needed = 0u32;
-    let ok = unsafe {
-        SetupDiGetDevicePropertyW(devices, info, &CONTAINER_ID, &mut kind, buffer.as_mut_ptr(), 16, &mut needed, 0)
-    };
+    let ok = unsafe { SetupDiGetDevicePropertyW(devices, info, &CONTAINER_ID, &mut kind, buffer.as_mut_ptr(), 16, &mut needed, 0) };
     if ok == 0 || kind != 0x0D || needed != 16 {
         return None;
     }

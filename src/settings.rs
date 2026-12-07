@@ -350,7 +350,9 @@ pub mod startup {
             return None;
         }
         let mut buffer = vec![0u16; (size as usize).div_ceil(2) + 1];
-        if unsafe { RegQueryValueExW(key.0, name.as_ptr(), null_mut(), &mut kind, buffer.as_mut_ptr() as *mut u8, &mut size) } != ERROR_SUCCESS {
+        if unsafe { RegQueryValueExW(key.0, name.as_ptr(), null_mut(), &mut kind, buffer.as_mut_ptr() as *mut u8, &mut size) }
+            != ERROR_SUCCESS
+        {
             return None;
         }
         Some(crate::native::from_wide(&buffer))
@@ -371,7 +373,17 @@ pub mod startup {
             let mut key: HKEY = null_mut();
             let path = wide(RUN_KEY);
             let status = unsafe {
-                RegCreateKeyExW(HKEY_CURRENT_USER, path.as_ptr(), 0, null_mut(), 0, KEY_READ | KEY_SET_VALUE, std::ptr::null(), &mut key, null_mut())
+                RegCreateKeyExW(
+                    HKEY_CURRENT_USER,
+                    path.as_ptr(),
+                    0,
+                    null_mut(),
+                    0,
+                    KEY_READ | KEY_SET_VALUE,
+                    std::ptr::null(),
+                    &mut key,
+                    null_mut(),
+                )
             };
             if status != ERROR_SUCCESS {
                 return Err("Windows startup registry key is unavailable.".into());
@@ -418,7 +430,10 @@ mod tests {
         let xml = "<ViperV3BatteryIndicatorSettings><PollSeconds>30</PollSeconds><IconColor>white</IconColor><IconWeight>bold</IconWeight><LowBatteryNotification>false</LowBatteryNotification></ViperV3BatteryIndicatorSettings>";
         let mut old = AppSettings::parse(xml.as_bytes()).unwrap();
         assert_eq!((old.preferred_device_id.as_str(), old.preferred_device_name.as_str()), ("", ""));
-        assert_eq!((old.poll_seconds, old.icon_color.as_str(), old.icon_weight.as_str(), old.low_battery_notification), (30, "white", "bold", false));
+        assert_eq!(
+            (old.poll_seconds, old.icon_color.as_str(), old.icon_weight.as_str(), old.low_battery_notification),
+            (30, "white", "bold", false)
+        );
         old.preferred_device_id = "logitech:device&slot1".into();
         old.preferred_device_name = "Mouse & Trackball <2>".into();
         let saved = AppSettings::parse(old.to_xml().as_bytes()).unwrap();
@@ -430,7 +445,9 @@ mod tests {
         assert_eq!(parsed.theme, "dark");
         assert_eq!(parsed.preferred_device_name, "Razer Viper V3 Pro");
         assert!(AppSettings::parse(b"<Other />").is_err());
-        assert!(AppSettings::parse(b"<ViperV3BatteryIndicatorSettings><PollSeconds>x</PollSeconds></ViperV3BatteryIndicatorSettings>").is_err());
+        assert!(
+            AppSettings::parse(b"<ViperV3BatteryIndicatorSettings><PollSeconds>x</PollSeconds></ViperV3BatteryIndicatorSettings>").is_err()
+        );
         assert!(AppSettings::parse(b"<!DOCTYPE x [<!ENTITY a 'b'>]><ViperV3BatteryIndicatorSettings />").is_err());
     }
 
