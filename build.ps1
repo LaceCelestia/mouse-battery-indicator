@@ -19,20 +19,22 @@ New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
 New-Item -ItemType Directory -Path $workDirectory -Force | Out-Null
 
 $manifestPath = Join-Path $projectDirectory 'Cargo.toml'
+# The release is x64 (Arm64 Windows 11 runs it under emulation), so name the target even on Arm64 hosts.
+$target = 'x86_64-pc-windows-msvc'
 if ($Test) {
     # Protocol, settings, history and UI rendering tests. None of them access mouse hardware.
-    & $cargo.Source test --release --locked --manifest-path $manifestPath
+    & $cargo.Source test --release --locked --target $target --manifest-path $manifestPath
     if ($LASTEXITCODE -ne 0) {
         throw "Tests failed (exit code $LASTEXITCODE)."
     }
 }
 
-& $cargo.Source build --release --locked --manifest-path $manifestPath
+& $cargo.Source build --release --locked --target $target --manifest-path $manifestPath
 if ($LASTEXITCODE -ne 0) {
     throw "Application build failed (exit code $LASTEXITCODE)."
 }
 
-$builtExecutable = Join-Path $projectDirectory 'target\release\MouseBatteryIndicator.exe'
+$builtExecutable = Join-Path $projectDirectory "target\$target\release\MouseBatteryIndicator.exe"
 if (-not (Test-Path -LiteralPath $builtExecutable -PathType Leaf)) {
     throw "The build did not produce $builtExecutable"
 }

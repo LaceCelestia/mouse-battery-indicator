@@ -85,7 +85,7 @@ Rust で書かれています。[rustup](https://rustup.rs) で Rust を、[Visu
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Test
 ```
 
-`cargo test` と `cargo build --release` を実行し、`dist\MouseBatteryIndicator.exe` を作成します。`-StageOnly` を付けると、実行中の dist を置き換えず `.work` にビルドできます。`cargo build --release` だけを実行した場合、exe は `target\release` にできます。
+x64 向け（`x86_64-pc-windows-msvc`）にテストとリリースビルドを実行し、`dist\MouseBatteryIndicator.exe` を作成します。Arm64 版 Windows でも x64 の exe を作ります。必要なら先に `rustup target add x86_64-pc-windows-msvc` を実行してください。`-StageOnly` を付けると、実行中の dist を置き換えず `.work` にビルドできます。
 
 検証内容：Razer / HID++ / Xenics の応答照合・値の解釈、Windows 機器と残量の対応付け、マウスの選択、古い値の破棄、残量の記録と保存、旧設定の移行、詳細画面の描画、アイコンの描画と資源の解放（`-Test` を付けた package.ps1 では、配布 exe の製品名と取得処理の同梱も確認）。詳細画面のプレビュー画像は `target\ui-previews` に保存されます。
 
