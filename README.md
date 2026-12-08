@@ -4,14 +4,14 @@
 
 ## 使い方
 
-[最新版をダウンロード](https://github.com/LaceCelestia/mouse-battery-indicator/releases/latest)し、`MouseBatteryIndicator-v1.1.0-Setup.exe` を開いてインストールします。管理者権限は不要です。インストール後はスタートメニューの「Mouse Battery Indicator」から起動できます。スタートメニューや exe から起動すると詳細画面を開き、Windows 起動時の自動実行では通知領域にだけ表示します。
+[最新版をダウンロード](https://github.com/LaceCelestia/mouse-battery-indicator/releases/latest)し、`MouseBatteryIndicator-v1.2.0-Setup.exe` を開いてインストールします。管理者権限は不要です。インストール後はスタートメニューの「Mouse Battery Indicator」から起動できます。スタートメニューや exe から起動すると詳細画面を開き、Windows 起動時の自動実行では通知領域にだけ表示します。
 
-インストールせず使う場合は、同じページの `MouseBatteryIndicator-v1.1.0-windows.zip` を展開し、`MouseBatteryIndicator.exe` を開きます。GitHub の「Source code」は開発用ソースなので、通常は Setup.exe を選んでください。
+インストールせず使う場合は、同じページの `MouseBatteryIndicator-v1.2.0-windows.zip` を展開し、`MouseBatteryIndicator.exe` を開きます。GitHub の「Source code」は開発用ソースなので、通常は Setup.exe を選んでください。
 
 - 数字が隠れている場合は、通知領域の「∧」を開き、数字をタスクバーへドラッグします。
 - 左クリックで機種名・残量・充電状態と、残量の推移グラフ（24 時間／7 日間）を表示します。もう一度クリックすると閉じます。
 - グラフにマウスを重ねると、その時刻の残量を表示します。グラフはアプリの動作中に記録した残量から描くため、アプリや PC が止まっていた時間は線が途切れます。充電していた時間帯は灰色の帯で示します。
-- 詳細画面と右クリックメニューは、Windows のライト／ダーク設定とアクセントカラーに合わせて表示します。右クリック →「テーマ」でライトかダークに固定することもできます。
+- 詳細画面は Windows のライト／ダーク設定とアクセントカラーに、右クリックメニュー（Windows 標準のメニュー）はライト／ダーク設定に合わせて表示します。右クリック →「テーマ」でライトかダークに固定することもできます。
 - **右クリック →「表示するマウス」**で、検出したマウスから表示対象を選べます。選択は再起動後も保存されます。
 - 「自動」は取得できるマウスを選び、取得できる間は同じマウスを表示します。操作中のマウスを判定する機能ではありません。
 - 手動で選んだマウスが切断された場合は `--` になります。
@@ -55,8 +55,8 @@ Logitech は機種名の固定リストではなく、HID++ の対応機能を�
 
 ## 動作確認
 
-- Windows 10 / 11、.NET Framework 4.8 を使用します。追加パッケージや実行時のネットワーク接続は不要です。
-- **Razer Viper V3 Pro の受信機（VID `1532` / PID `00C1`）で実機確認済み**。2026-09-14、複数メーカー対応版でも残量・充電状態を読み取り、応答のチェックサムが一致しました。Razer ドライバーが入っている環境で確認しています。
+- Windows 10 / 11（x64）で動作する単体の exe です。.NET などのランタイム、追加パッケージ、実行時のネットワーク接続は不要です。
+- **Razer Viper V3 Pro の受信機（VID `1532` / PID `00C1`）で実機確認済み**（C# 版）。2026-09-14、複数メーカー対応版でも残量・充電状態を読み取り、応答のチェックサムが一致しました。Razer ドライバーが入っている環境で確認しています。Rust 版は同じ通信手順を移植したもので、実機での再確認が必要です。
 - TITAN GE AIR、ロジクール、Bluetooth マウス、上記以外の Razer は実機未検証です。プロトコル応答・複数台の識別・切断・タイムアウトはテスト用データで検証しています。
 - この PC にある Bluetooth 機器を、誤ってマウスとして表示しないことを確認しています。
 
@@ -79,15 +79,15 @@ Logitech は機種名の固定リストではなく、HID++ の対応機能を�
 
 ## ビルドと検証
 
-実行中のアプリを終了してから、このフォルダーで PowerShell を開いて実行します。Windows 付属の C# コンパイラーを使うため、.NET SDK は不要です。
+Rust で書かれています。[rustup](https://rustup.rs) で Rust を、[Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) の「C++ によるデスクトップ開発」でリンカーと Windows SDK を導入しておきます。実行中のアプリを終了してから、このフォルダーで PowerShell を開いて実行します。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Test
 ```
 
-`dist\MouseBatteryIndicator.exe` を作成します。`-StageOnly` を付けると、実行中の dist を置き換えず `.work` にビルドできます。
+x64 向け（`x86_64-pc-windows-msvc`）にテストとリリースビルドを実行し、`dist\MouseBatteryIndicator.exe` を作成します。Arm64 版 Windows でも x64 の exe を作ります。必要なら先に `rustup target add x86_64-pc-windows-msvc` を実行してください。`-StageOnly` を付けると、実行中の dist を置き換えず `.work` にビルドできます。
 
-検証内容：Razer / HID++ / Xenics の応答照合・値の解釈、Windows 機器と残量の対応付け、マウスの選択、古い値の破棄、残量の記録と保存、ネイティブ I/O のキャンセル、旧設定の移行、配布 exe の製品名と取得処理の同梱、表示とアイコン資源の解放。
+検証内容：Razer / HID++ / Xenics の応答照合・値の解釈、Windows 機器と残量の対応付け、マウスの選択、古い値の破棄、残量の記録と保存、旧設定の移行、詳細画面の描画、アイコンの描画と資源の解放（`-Test` を付けた package.ps1 では、配布 exe の製品名と取得処理の同梱も確認）。詳細画面のプレビュー画像は `target\ui-previews` に保存されます。
 
 ## 配布用ファイルの作成
 

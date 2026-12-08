@@ -13,10 +13,10 @@ $artifactDirectory = Join-Path $projectDirectory 'artifacts'
 # Build in .work so packaging never replaces the running application in dist.
 & (Join-Path $projectDirectory 'build.ps1') -Test:$Test -StageOnly
 $stagedExecutable = Join-Path $workDirectory 'MouseBatteryIndicator.exe'
-$assemblyVersion = [System.Reflection.AssemblyName]::GetAssemblyName($stagedExecutable).Version
-$packageVersion = '{0}.{1}.{2}' -f $assemblyVersion.Major, $assemblyVersion.Minor, $assemblyVersion.Build
-if ($assemblyVersion.Revision -gt 0) {
-    $packageVersion += '.{0}' -f $assemblyVersion.Revision
+$fileVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($stagedExecutable)
+$packageVersion = '{0}.{1}.{2}' -f $fileVersion.FileMajorPart, $fileVersion.FileMinorPart, $fileVersion.FileBuildPart
+if ($fileVersion.FilePrivatePart -gt 0) {
+    $packageVersion += '.{0}' -f $fileVersion.FilePrivatePart
 }
 
 $packageName = "MouseBatteryIndicator-v$packageVersion-windows.zip"

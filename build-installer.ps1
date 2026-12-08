@@ -39,10 +39,10 @@ if (-not $?) {
 }
 
 $stagedExecutable = Join-Path $projectRoot '.work\MouseBatteryIndicator.exe'
-$assemblyVersion = [Reflection.AssemblyName]::GetAssemblyName($stagedExecutable).Version
-$version = '{0}.{1}.{2}' -f $assemblyVersion.Major, $assemblyVersion.Minor, $assemblyVersion.Build
-if ($assemblyVersion.Revision -gt 0) {
-    $version += '.{0}' -f $assemblyVersion.Revision
+$fileVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($stagedExecutable)
+$version = '{0}.{1}.{2}' -f $fileVersion.FileMajorPart, $fileVersion.FileMinorPart, $fileVersion.FileBuildPart
+if ($fileVersion.FilePrivatePart -gt 0) {
+    $version += '.{0}' -f $fileVersion.FilePrivatePart
 }
 $artifactsDirectory = Join-Path $projectRoot 'artifacts'
 $installerPath = Join-Path $artifactsDirectory ("MouseBatteryIndicator-v{0}-Setup.exe" -f $version)

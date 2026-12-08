@@ -24,6 +24,8 @@ UpdateUninstallLogAppName=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 MinVersion=10.0
+; The app is a native x64 executable (x64 Windows, or Arm64 Windows 11 with x64 emulation).
+ArchitecturesAllowed=x64compatible
 SourceDir={#SourceRoot}
 OutputDir={#ArtifactsDir}
 OutputBaseFilename=MouseBatteryIndicator-v{#AppVersion}-Setup
@@ -44,10 +46,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [CustomMessages]
 japanese.DesktopShortcut=デスクトップにショートカットを作成する
 japanese.LaunchApp=Mouse Battery Indicator を起動する
-japanese.DotNetRequired=このアプリには .NET Framework 4.8 以降が必要です。Microsoft の公式サイトからインストールした後、セットアップを実行してください。
 english.DesktopShortcut=Create a desktop shortcut
 english.LaunchApp=Launch Mouse Battery Indicator
-english.DotNetRequired=This app requires .NET Framework 4.8 or later. Install it from Microsoft's official website, then run this setup again.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; Flags: unchecked
@@ -68,13 +68,6 @@ Type: files; Name: "{app}\ViperV3BatteryIndicator.exe"
 Filename: "{app}\MouseBatteryIndicator.exe"; Parameters: "--background"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent
 
 [Code]
-function InitializeSetup: Boolean;
-begin
-  Result := IsDotNetInstalled(net48, 0);
-  if not Result then
-    SuppressibleMsgBox(CustomMessage('DotNetRequired'), mbCriticalError, MB_OK, IDOK);
-end;
-
 function MatchExecutableCommand(Command, ExpectedPath: String; var Arguments: String): Boolean;
 var
   CommandPath, Suffix: String;
